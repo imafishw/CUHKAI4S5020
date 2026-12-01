@@ -1,0 +1,259 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,longtable,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\renewcommand{\arraystretch}{1.18}
+\raggedbottom
+\begin{document}
+
+\section*{2. Mathematical Background}
+
+\subsection*{2.1 Positive definiteness and the minimizer}
+
+Consider the quadratic objective
+
+\[
+f(x)=\frac12x^\top Hx-b^\top x+c,\qquad H=H^\top\succ0.
+\]
+
+Its gradient is affine and its Hessian is constant.
+
+\[
+\nabla f(x)=Hx-b,\qquad \nabla^2f(x)=H.
+\]
+
+Positive definiteness makes $H$ invertible, so the stationary equation has the unique solution $x^\star=H^{-1}b$. Write $e=x-x^\star$. On expanding about the stationary point, the cross terms cancel because $Hx^\star=b$, leaving
+
+\[
+f(x)-f(x^\star)=\frac12e^\top He.
+\]
+
+This gap is strictly positive whenever $e\ne0$, which proves that $x^\star$ is the unique global minimizer. With $\mu=\lambda_{\min}(H)>0$ and $L=\lambda_{\max}(H)$, the extreme eigenvalues bound the gap on both sides.
+
+\[
+\frac\mu2\|e\|_2^2\le f(x)-f(x^\star)\le\frac L2\|e\|_2^2.
+\]
+
+The bounds give us two equivalent ways to track convergence. The objective gap tends to zero exactly when the iterates approach the minimizer. Both gradient descent (GD) and heavy-ball momentum (HB) obey the same respective recurrences after translation to error coordinates. We can thus set $b=0,c=0$ in the experiments and place $x^\star$ at the origin.
+
+\subsection*{2.2 Conditioning along the principal axes}
+
+In the plane, the spectral theorem gives $H=Q\Lambda Q^\top$, with $\Lambda=\operatorname{diag}(\lambda_1,\lambda_2)$. The columns of $Q=[v_1,v_2]$ are orthonormal and satisfy $Hv_i=\lambda_i v_i$. We order the axes by curvature, with $\lambda_1=\mu$ and $\lambda_2=L$.
+
+After $k$ updates the iterate $x_k$ has error $e_k=x_k-x^\star$. Its signed displacement along axis $i$ is $z_{k,i}=v_i^\top e_k$, so $e_k=z_{k,1}v_1+z_{k,2}v_2$. Writing $z_k=Q^\top(x_k-x^\star)$ and $f^\star=f(x^\star)$ gives
+
+\[
+f(x_k)-f^\star=\frac12\sum_{i=1}^2\lambda_i z_{k,i}^2,
+\qquad \kappa=\frac L\mu.
+\]
+
+The long semiaxis of a level ellipse is $\sqrt\kappa$ times its short semiaxis. A narrow ellipse still encloses a single minimizer. Its difficulty for a fixed-step method lies in choosing one step size for two very different curvatures. HB changes how quickly the iteration handles that disparity while acting on the same Hessian.
+
+\subsection*{2.3 Convergence and monotonicity of gradient descent}
+
+A coordinate can cross zero at every update even as the objective falls at every step. To see how the two behaviours coexist, take a fixed step size $\alpha$ on both axes and use the spectral description of GD [1].
+
+\[
+x_{k+1}=x_k-\alpha\nabla f(x_k).
+\]
+
+Since $\nabla f(x_k)=He_k$, subtracting $x^\star$ gives $e_{k+1}=(I-\alpha H)e_k$, where $I$ is the identity. Each eigenvector satisfies $(I-\alpha H)v_i=(1-\alpha\lambda_i)v_i$. Repeated updates give
+
+\[
+z_{k+1,i}=(1-\alpha\lambda_i)z_{k,i},\qquad
+z_{k,i}=\underbrace{(1-\alpha\lambda_i)^k}_{\text{factor applied }k\text{ times}}\underbrace{z_{0,i}}_{\text{initial component}}.
+\]
+
+If both components tend to zero, then $e_k\to0$. Conversely, suppose one multiplier has modulus at least one. Starting at $e_0=v_i$ on that axis keeps the error norm at least one for every update. Convergence from every starting point thus requires exactly
+
+\[
+|1-\alpha\lambda_i|<1\ \text{for every }i
+\quad\Longleftrightarrow\quad 0<\alpha<\frac2L.
+\]
+
+Taking the largest absolute multiplier, $\rho_{\mathrm{GD}}=\max_i|1-\alpha\lambda_i|$, bounds the distance and the objective gap.
+
+\[
+\|e_k\|_2\le\rho_{\mathrm{GD}}^k\|e_0\|_2,\qquad
+f(x_k)-f^\star\le\rho_{\mathrm{GD}}^{2k}(f(x_0)-f^\star).
+\]
+
+For the change in the objective over a single step, the same coordinates give
+
+\[
+f(x_{k+1})-f(x_k)
+=\frac12\sum_i\lambda_i\left[(1-\alpha\lambda_i)^2-1\right]z_{k,i}^2\le0.
+\]
+
+Within the stable range each squared multiplier is below one, so the objective is nonincreasing. A component keeps its sign for $0<\alpha\lambda_i<1$ and alternates with diminishing amplitude for $1<\alpha\lambda_i<2$. To minimize the worst directional factor, balance the endpoint magnitudes by setting $1-\alpha\mu=-(1-\alpha L)$. This gives the fixed-step benchmark
+
+\[
+\alpha_{\mathrm{GD}}^\star=\frac2{L+\mu},\qquad
+\rho_{\mathrm{GD}}^\star=\frac{\kappa-1}{\kappa+1}.
+\]
+
+\subsection*{2.4 Exact stability conditions for heavy-ball momentum}
+
+A temporary rise in the HB objective makes an early trajectory ambiguous. An overshoot can decay or grow. For comparison with the stability experiment in Section 4.3, we determine which parameters give convergence from every initial state for a fixed positive definite Hessian. We use the dynamical systems representation in [1].
+
+HB carries a fraction $\beta$ of the previous displacement $x_k-x_{k-1}$ into the current update.
+
+\[
+x_{k+1}=x_k-\alpha\nabla f(x_k)+\beta(x_k-x_{k-1}),\qquad 0\le\beta<1.
+\]
+
+Projection onto either principal axis now leaves a recurrence involving two consecutive errors. With $a_i=1+\beta-\alpha\lambda_i$, its state update is
+
+\[
+z_{k+1,i}=a_i z_{k,i}-\beta z_{k-1,i},\qquad
+\begin{pmatrix}z_{k+1,i}\\z_{k,i}\end{pmatrix}
+=\begin{pmatrix}a_i&-\beta\\1&0\end{pmatrix}
+\begin{pmatrix}z_{k,i}\\z_{k-1,i}\end{pmatrix}.
+\]
+
+Here $\lambda_i$ is the curvature along $v_i$. The eigenvalues $r$ of the state matrix govern asymptotic growth or decay on that axis. They solve
+
+\[
+p_i(r)=r^2-a_i r+\beta=0.
+\]
+
+For a real quadratic $r^2+c_1r+c_0$, the Jury criterion places both roots strictly inside the unit circle exactly when $|c_0|<1$, $1+c_1+c_0>0$, and $1-c_1+c_0>0$. Substituting the coefficients above gives
+
+\[
+\beta<1,\qquad \alpha\lambda_i>0,\qquad 2(1+\beta)-\alpha\lambda_i>0.
+\]
+
+Both axes must satisfy these inequalities. Since $\mu>0$ and the largest curvature is $L$, their intersection gives the necessary and sufficient condition in the parameter range considered here.
+
+\[
+\boxed{0\le\beta<1,\qquad 0<\alpha<\frac{2(1+\beta)}L.}
+\]
+
+At the upper boundary $\alpha L=2(1+\beta)$, the high-curvature polynomial factors as $(r+1)(r+\beta)$. Its root $-1$ already precludes convergence for general initial states. Above the boundary a root has modulus greater than one. An initial state with a component in that mode grows, although a specially chosen initial state can leave the mode unexcited.
+
+\subsection*{2.5 Oscillations and the optimal asymptotic rate}
+
+Inside the stability region, the roots tell us how much of an oscillation survives each update. For the quadratic comparison in [1], the two roots on axis $i$ are
+
+\[
+r_{i,\pm}=\frac{a_i\pm\sqrt{a_i^2-4\beta}}2.
+\]
+
+When $\beta>0$ and the discriminant is negative, the roots form a conjugate pair. Their product is $\beta$, so each has modulus $\sqrt\beta$. The discriminant is negative precisely in the interval
+
+\[
+(1-\sqrt\beta)^2<\alpha\lambda_i<(1+\sqrt\beta)^2.
+\]
+
+The signed error then takes the form
+
+\[
+z_{k,i}=(\sqrt\beta)^k[C_i\cos(k\theta_i)+D_i\sin(k\theta_i)],
+\qquad \cos\theta_i=\frac{1+\beta-\alpha\lambda_i}{2\sqrt\beta}.
+\]
+
+The argument of the root sets the angle advanced per update. Step size and curvature enter that angle together. The envelope decays by a factor $\sqrt\beta$ per update, so choosing $\beta$ close to one can leave oscillations visible for many steps.
+
+How small can the worst root modulus be when the same parameters must work at both curvatures? Let $q<1$ bound all endpoint root moduli. The product of each pair gives $\beta\le q^2$. For $0<q<1$, write $p_\lambda(r)=r^2-(1+\beta-\alpha\lambda)r+\beta$. If the roots are real, both lie in $[-q,q]$. For a conjugate pair, evaluation at a real argument gives a squared modulus. In either case $p_\lambda(q),p_\lambda(-q)\ge0$. Expanding yields
+
+\[
+|1+\beta-\alpha\lambda|\le q+\frac\beta q.
+\]
+
+At the shallow and steep endpoints, respectively, this constraint gives
+
+\[
+\alpha\mu\ge1+\beta-q-\frac\beta q,\qquad
+\alpha L\le1+\beta+q+\frac\beta q.
+\]
+
+The lower bound on the first product is positive. Dividing the upper bound by the lower bound gives
+
+\[
+\kappa\le\frac{1+\beta+q+\beta/q}{1+\beta-q-\beta/q}
+\le\left(\frac{1+q}{1-q}\right)^2.
+\]
+
+The ratio increases with $\beta$ on $0\le\beta\le q^2$, giving the last inequality and hence $q\ge(\sqrt\kappa-1)/(\sqrt\kappa+1)$. To attain the bound, set $\beta=q^2$ and impose equality in both endpoint constraints. Solving gives
+
+\[
+q=\rho_{\mathrm{HB}}^\star=\frac{\sqrt\kappa-1}{\sqrt\kappa+1},\quad
+\beta^\star=q^2,\quad
+\alpha^\star=\frac4{(\sqrt L+\sqrt\mu)^2}.
+\]
+
+Substitution yields $p_\mu(r)=(r-q)^2$ and $p_L(r)=(r+q)^2$. Both endpoint radii equal $q$. For $\kappa=1$, take $\beta^\star=0$ and $\alpha^\star=1/L$. Both methods then reach the minimizer in one step.
+
+For large condition numbers, the optimal GD radius is $1-\Theta(\kappa^{-1})$ and the optimal HB radius is $1-\Theta(\kappa^{-1/2})$. This comparison concerns long-run decay in the slowest direction with fixed parameters. At the optimal HB parameters for $\kappa>1$, the repeated endpoint roots $q$ and $-q$ admit solutions of the form $(C+Dk)r^k$. The factor multiplying the exponential can grow with $k$, so the spectral radius alone cannot justify $\|e_k\|\le q^k\|e_0\|$. We use the radius to predict long-run decay and measure iteration counts directly for the finite runs.
+
+\subsection*{2.6 Notation used in Section 2}
+
+\subsubsection*{Quadratic objective and principal axes (Sections 2.1–2.2)}
+
+\begingroup\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.39\linewidth}@{\hspace{1em}}>{\raggedright\arraybackslash}p{.57\linewidth}@{}}
+
+\toprule \textbf{Symbol} & \textbf{Meaning and role in the proof} \\ \midrule \endfirsthead
+\toprule \textbf{Symbol} & \textbf{Meaning and role in the proof} \\ \midrule \endhead
+
+$x$, $f(x)$ & A point in the plane and its objective value. The goal is to find the point with the smallest value. \\
+$H=\nabla^2 f(x)$, $H=H^\top\succ0$ & The Hessian is the constant matrix of second derivatives. Symmetry gives orthogonal principal axes. Positive definiteness gives positive curvature in every direction and a unique minimizer. \\
+$\top$, $H^{-1}$ & The superscript $\top$ denotes transpose, as in the quadratic form $x^\top Hx$. The inverse $H^{-1}$ is used to solve $Hx=b$. \\
+$b$, $c$ & The vector $b$ sets the linear term and affects the minimizer. The scalar $c$ shifts all objective values equally and cancels from the objective gap. \\
+$\nabla f(x)=Hx-b$ & Gradient at $x$. It determines the downhill step in both algorithms and vanishes at the minimizer. \\
+$x^\star$, $f^\star$ & The minimizer $H^{-1}b$ and its value $f(x^\star)$. The superscript $\star$ also marks optimal algorithm parameters below. \\
+$e=x-x^\star$, $\lVert e\rVert_2$ & The error vector and its Euclidean length. The identity $f(x)-f^\star=\tfrac12 e^\top He$ relates the distance from the minimizer to the objective gap. \\
+$i$, $v_i$, $\lambda_i$ & Direction index ($i=1,2$), unit eigenvector, and curvature along that direction. The identity $Hv_i=\lambda_i v_i$ lets us analyze each axis separately. \\
+$\mu=\lambda_{\min}(H)$, $L=\lambda_{\max}(H)$ & Smallest and largest curvatures, ordered as $\lambda_1=\mu$ and $\lambda_2=L$. They bound the objective gap and determine the allowable step sizes. \\
+$Q=[v_1,v_2]$, $\Lambda=\operatorname{diag}(\lambda_1,\lambda_2)$ & $Q$ stores the principal axes as columns. $\Lambda$ places their curvatures on the diagonal. Together they give $H=Q\Lambda Q^\top$. \\
+$\kappa=L/\mu$, $\sqrt{\kappa}$ & Condition number and ratio of the long to short contour axes. A large $\kappa$ means that the same step size must accommodate very different curvatures. \\
+$k$, $x_k$, $e_k=x_k-x^\star$ & Number of completed updates, current point, and current error. Subscript $0$ denotes the starting value. \\
+$z_k=Q^\top e_k$, $z_{k,i}=v_i^\top e_k$ & Error in principal-axis coordinates and its signed component along axis $i$. The objective gap sums the two contributions $\tfrac12\lambda_i z_{k,i}^2$. \\
+\bottomrule\end{longtable}\endgroup
+
+\subsubsection*{Gradient descent (Section 2.3)}
+
+\begingroup\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.39\linewidth}@{\hspace{1em}}>{\raggedright\arraybackslash}p{.57\linewidth}@{}}
+
+\toprule \textbf{Symbol} & \textbf{Meaning and role in the proof} \\ \midrule \endfirsthead
+\toprule \textbf{Symbol} & \textbf{Meaning and role in the proof} \\ \midrule \endhead
+
+$\mathrm{GD}$, $\alpha$ & Gradient descent and its fixed step size. The same $\alpha$ scales the gradient in both directions. \\
+$I$, $I-\alpha H$ & Identity matrix and GD error-update matrix. Multiplying $e_k$ by the latter gives $e_{k+1}$. \\
+$1-\alpha\lambda_i$, $1-\alpha\mu$, $1-\alpha L$ & Error multiplier along direction $i$ and its two endpoint values. Its sign determines whether the coordinate crosses zero. Its absolute value gives the fraction of the previous distance retained. \\
+$z_{0,i}$, $(1-\alpha\lambda_i)^k$ & Initial error component and its multiplier after $k$ updates. Their product is the remaining error along direction $i$. \\
+$\rho_{\mathrm{GD}}=\max_i\lvert1-\alpha\lambda_i\rvert$ & Largest absolute directional multiplier. Raising it to power $k$ bounds the fraction of initial distance remaining. Power $2k$ gives the corresponding bound for the objective gap. \\
+$\alpha^\star_{\mathrm{GD}}$, $\rho^\star_{\mathrm{GD}}$ & Fixed step size minimizing the worst directional multiplier in absolute value, and the minimum achieved. At this step size the endpoint multipliers have equal absolute value. \\
+\bottomrule\end{longtable}\endgroup
+
+\subsubsection*{Heavy-ball stability, oscillation, and optimal rate (Sections 2.4–2.5)}
+
+\begingroup\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{.39\linewidth}@{\hspace{1em}}>{\raggedright\arraybackslash}p{.57\linewidth}@{}}
+
+\toprule \textbf{Symbol} & \textbf{Meaning and role in the proof} \\ \midrule \endfirsthead
+\toprule \textbf{Symbol} & \textbf{Meaning and role in the proof} \\ \midrule \endhead
+
+$\mathrm{HB}$, $\beta$, $x_k-x_{k-1}$ & Heavy-ball method, momentum coefficient, and previous displacement. HB adds the fraction $\beta$ of that displacement to the gradient step. At $k=0$, $x_{-1}$ supplies the initial history. \\
+$a_i=1+\beta-\alpha\lambda_i$ & Coefficient of the current error in $z_{k+1,i}=a_i z_{k,i}-\beta z_{k-1,i}$. It combines the step size, momentum, and curvature. \\
+$(z_{k,i},z_{k-1,i})^\top$, $\begin{pmatrix}a_i&-\beta\\1&0\end{pmatrix}$ & State and update matrix for one direction. The first row computes the next error and the second carries the current error forward. \\
+$r$, $p_i(r)$, $r_{i,+},r_{i,-}$ & $p_i(r)=r^2-a_i r+\beta$ is the characteristic polynomial for direction $i$. Its two roots are the state matrix eigenvalues. Both must have modulus below one for every initial state to decay. \\
+$c_1$, $c_0$ & Coefficients in the Jury test for $r^2+c_1r+c_0$. Substituting $c_1=-a_i$ and $c_0=\beta$ turns the root test into bounds on $\alpha$ and $\beta$. \\
+$a_i^2-4\beta$, $\sqrt{\beta}$ & Discriminant and, when it is negative, the common modulus of the complex roots. In that case $(\sqrt{\beta})^k$ sets the decay of the oscillation envelope. \\
+$\theta_i$, $C_i$, $D_i$ & Angle advanced per update in an oscillatory mode and the coefficients of its cosine and sine terms. The initial state fixes $C_i,D_i$. \\
+$\lambda$, $p_\lambda(r)$, $p_\mu(r)$, $p_L(r)$ & A generic curvature and the corresponding HB polynomial. The polynomials for the smallest and largest curvatures give the endpoint constraints in the optimality proof. \\
+$q$, $p_\lambda(q)$, $p_\lambda(-q)$ & Candidate upper bound on all root moduli and the polynomial values at the ends of $[-q,q]$. Their nonnegativity gives necessary constraints on how small $q$ can be. \\
+$\alpha^\star$, $\beta^\star$, $\rho^\star_{\mathrm{HB}}$ & Optimal HB step size, momentum, and worst-direction asymptotic factor. At the optimum $\beta^\star=q^2$ and $\rho^\star_{\mathrm{HB}}=q$. \\
+$C,D$ in $(C+Dk)r^k$ & Constants set by the initial state for a nonzero repeated root. The factor $k$ explains why a finite-step error can exceed $q^k$ times its initial size. \\
+$\Theta(\cdot)$ & Asymptotic order up to positive constant factors. For large $\kappa$, the gap between one and the optimal spectral radius scales as $\kappa^{-1}$ for GD and $\kappa^{-1/2}$ for HB. \\
+\bottomrule\end{longtable}\endgroup
+
+\subsubsection*{Reference}
+
+[1] Lessard, L., Recht, B., and Packard, A. (2016). Analysis and design of optimization algorithms via integral quadratic constraints. SIAM Journal on Optimization, 26(1), 57–95.
+
+\end{document}

@@ -47,7 +47,11 @@ $$
 
 ### 2.2 条件数与特征方向
 
-由谱定理，$H=Q\Lambda Q^\top$，其中 $Q$ 正交，$\Lambda=\operatorname{diag}(\lambda_1,\lambda_2)$。定义 $z_k=Q^\top(x_k-x^\star)$，则
+由谱定理，$H=Q\Lambda Q^\top$，其中 $Q$ 正交，$\Lambda=\operatorname{diag}(\lambda_1,\lambda_2)$。记 $Q=[v_1,v_2]$，两列是互相垂直的单位特征向量，满足 $Hv_i=\lambda_i v_i$。按曲率从小到大编号，$\lambda_1=\mu$、$\lambda_2=L$。
+
+**下标读法。** $k=0,1,\ldots$ 表示已经完成的更新次数，$i=1,2$ 表示特征方向。第 $k$ 步的位置是 $x_k$，误差向量是 $e_k=x_k-x^\star$。它在方向 $v_i$ 上的有符号分量是 $z_{k,i}=v_i^\top e_k$，所以 $e_k=z_{k,1}v_1+z_{k,2}v_2$。记最优函数值为 $f^\star=f(x^\star)$。
+
+把两个分量写成向量 $z_k=Q^\top(x_k-x^\star)$，则
 
 $$
 f(x_k)-f^\star=\frac12\sum_{i=1}^2\lambda_i z_{k,i}^2,
@@ -58,22 +62,26 @@ $$
 
 ### 2.3 GD 的收敛与单调性证明
 
-本节采用二次函数的经典谱分析方法；GD 与 HB 的动态系统分析背景参见文献 [1](#ref-1)。以下等式与收敛条件在本报告中逐步推导，不直接引用一般非二次函数的收敛结论。
+这里我们希望解释，为什么坐标反复变号时，Loss 仍能逐步下降，以及步长增大到什么程度会使 GD 失去收敛保证。在确定稳定范围后，还可以比较其中的固定步长，找出使最慢方向收缩最快的选择。这给后面比较 GD 与 HB 的速度和轨迹提供了基准。
 
-GD 的更新式为
+谱分析背景参见文献 [1](#ref-1)。
+
+**学习率** $\alpha$ 是两个方向共用的固定步长。GD 的更新式为
 
 $$
 x_{k+1}=x_k-\alpha\nabla f(x_k).
 $$
 
-误差满足 $e_{k+1}=(I-\alpha H)e_k$，在特征坐标中为
+**从位置到误差。** 由于 $\nabla f(x_k)=He_k$，更新式两边减去 $x^\star$ 得 $e_{k+1}=(I-\alpha H)e_k$，其中 $I$ 是单位矩阵。
+
+**从向量到单个方向。** 因为 $(I-\alpha H)v_i=(1-\alpha\lambda_i)v_i$，每走一步，第 $i$ 个方向的误差都乘以同一个数。连续走 $k$ 步，就有
 
 $$
 z_{k+1,i}=(1-\alpha\lambda_i)z_{k,i},\qquad
-z_{k,i}=(1-\alpha\lambda_i)^kz_{0,i}.
+z_{k,i}=\underbrace{(1-\alpha\lambda_i)^k}_{\text{同一乘子连乘 }k\text{ 次}}\underbrace{z_{0,i}}_{\text{初始误差分量}}.
 $$
 
-对任意初值收敛，当且仅当每个方向的乘子绝对值小于 1。因此
+**收敛目标是 $e_k\to0$。** 两个分量 $z_{k,1},z_{k,2}$ 都趋于零，误差向量就趋于零。若某个方向的乘子绝对值至少为 1，取 $e_0=v_i$ 沿该方向出发，其误差长度就始终至少为 1。因此，要对任意初值收敛，必须且只需
 
 $$
 |1-\alpha\lambda_i|<1\ \text{对所有 }i
@@ -105,9 +113,11 @@ $$
 
 ### 2.4 Heavy-ball 的精确稳定条件
 
-HB 作为二阶动态系统的表示与稳定性研究参见文献 [1](#ref-1)。以下使用二阶多项式的 Jury 判据，直接推导本项目固定正定 Hessian 下的条件；该条件不应当作为一般强凸函数的全局稳定保证。
+我们在上一节说明，GD 的轨迹即使左右振荡，只要振幅逐步缩小，仍会收敛。加入动量后，HB 可能越过最优点，Loss 也可能暂时升高。仅看前几步，很难判断这是收敛途中的波动，还是参数已经使迭代失稳。因此，在比较 GD 和 HB 谁更快之前，我们先确定哪些学习率和动量系数能保证 HB 最终回到最优点。这个范围也为第 4.3 节的实验提供了对照，使我们能从数学的角度解释为什么学习率的微小变化会让振荡从衰减变为放大。
 
-HB 定义为
+在这里沿用 GD 的做法，首先把误差分到椭圆的两条主轴上，同时分析，因为HB 保留了上一步的位移，因此每个方向的误差由连续两步共同决定。在这里我们需要找出每个方向的误差都会衰减的条件，再取两个方向共同允许的参数的交集，就可以保证整个迭代点从任意初始状态都能收敛。以下推导针对固定正定 Hessian，HB 的动态系统表示参见文献 [1](#ref-1)。
+
+**动量系数** $\beta$ 表示本步沿用上一步位移 $x_k-x_{k-1}$ 的比例。HB 定义为
 
 $$
 x_{k+1}=x_k-\alpha\nabla f(x_k)+\beta(x_k-x_{k-1}),\qquad 0\le\beta<1.
@@ -122,7 +132,7 @@ z_{k+1,i}=a_i z_{k,i}-\beta z_{k-1,i},\qquad
 \begin{pmatrix}z_{k,i}\\z_{k-1,i}\end{pmatrix}.
 $$
 
-状态矩阵的特征方程为
+$\lambda_i$ 表示 Hessian 在方向 $v_i$ 上的曲率。下式中的 $r$ 表示该方向上 HB 状态矩阵的特征值，其模长决定对应模式的渐近衰减或增长。状态矩阵的特征方程为
 
 $$
 p_i(r)=r^2-a_i r+\beta=0.
@@ -144,7 +154,9 @@ $$
 
 ### 2.5 振荡与最优渐近速率
 
-二次模型上的 HB 加速属于经典结果，相关 GD/HB 比较背景见文献 [1](#ref-1)。本节给出本项目所需的根分析和最优参数推导；实验中的有限步结果则由第 4 节的本地计算提供。
+在第 2.4 节确定了哪些参数能让误差最终趋于零。我们想要在本节解释在这些稳定参数中，为什么有些轨迹会来回振荡，振幅每步按什么比例衰减？如果两个特征方向共用同一组学习率和动量系数，怎样让长期衰减最慢的方向也尽量快？回答这两个问题，就能比较 HB 和 GD 在狭长山谷中的渐近速度，也能解释为什么长期收敛更快的 HB 在最初几步仍可能出现误差放大。
+
+先沿一个特征方向观察第 2.4 节得到的两个特征根。当它们互为共轭复根时，误差的振荡角度由根的辐角决定，振幅的衰减比例由根的模长决定。接着把两个方向放在一起，设 $q$ 是所有根的模长都不能超过的目标值。由于同一组参数必须同时适用于最平缓方向 $\mu$ 和最陡峭方向 $L$，这两个端点会限制 $q$ 能有多小。在这里我们的证明分两步完成：1. 先求出任何参数都无法突破的下界，再给出一组恰好达到下界的参数。2.检查最优参数下的重根，说明为什么渐近速率与前几步的实际表现可以不同。二次模型上的 GD/HB 比较背景见文献 [1](#ref-1)。
 
 根为
 
@@ -167,7 +179,7 @@ $$
 
 因此动量系数与衰减包络相关，学习率和曲率共同影响频率。$\beta$ 接近 1 时，包络衰减缓慢，说明动量并非越大越好。
 
-下面给出最优参数的推导。若所有端点方向的根模长不超过 $q<1$，由根的乘积可知 $\beta\le q^2$；将多项式缩放到半径 $q$ 的圆，必要条件为
+**根模长上界 $q$。** 用同一个 $q$ 限制两个方向上所有根的模长，最优参数使这一上界尽可能小。若所有端点方向的根模长不超过 $q<1$，由根的乘积可知 $\beta\le q^2$；当 $0<q<1$ 时，记 $p_\lambda(r)=r^2-(1+\beta-\alpha\lambda)r+\beta$。由两根在 $[-q,q]$ 内或互为共轭可得 $p_\lambda(q),p_\lambda(-q)\ge0$。展开即得必要条件
 
 $$
 |1+\beta-\alpha\lambda|\le q+\frac\beta q.
@@ -195,9 +207,25 @@ q=\rho_{\mathrm{HB}}^\star=\frac{\sqrt\kappa-1}{\sqrt\kappa+1},\quad
 \alpha^\star=\frac4{(\sqrt L+\sqrt\mu)^2}.
 $$
 
+代入上述参数得到 $p_\mu(r)=(r-q)^2$ 和 $p_L(r)=(r+q)^2$，故两个方向的根模长均恰好等于 $q$。
+
 $\kappa=1$ 单独处理：$\beta^\star=0,\alpha^\star=1/L$，两种方法均一步收敛。对于大条件数，GD 的谱半径为 $1-\Theta(\kappa^{-1})$，HB 为 $1-\Theta(\kappa^{-1/2})$。这是固定参数、最坏方向意义下的渐近改善。
 
 但在最优 HB 参数下，两端方向出现重根 $q$ 与 $-q$。重根解具有 $(C+Dk)r^k$ 的形式，所以不能直接宣称 $\|e_k\|\le q^k\|e_0\|$。本文使用谱半径预测长期趋势，并实际测量有限步迭代次数。
+
+### 2.6 Notation used in Section 2
+
+| Symbol | Role in the proof |
+|---|---|
+| $e_k=x_k-x^\star$ | Error after $k$ updates. Convergence means that $x_k$ approaches the minimizer $x^\star$. |
+| $H$, $v_i$, $\lambda_i$ | The Hessian satisfies $Hv_i=\lambda_i v_i$. Its unit eigenvector $v_i$ gives direction $i$, and $\lambda_i$ gives the curvature along it. |
+| $z_{k,i}=v_i^\top e_k$ | Signed error along direction $i$ at step $k$. Tracking these components separates the two directions. |
+| $\mu$, $L$, $\kappa=L/\mu$ | Smallest curvature, largest curvature, and their ratio (the condition number). Both directions must share the same step size. |
+| $\alpha$, $\beta$ | Step size and momentum coefficient. Heavy-ball (HB) adds $\beta$ times the previous displacement to the gradient step. |
+| $1-\alpha\lambda_i$, $\rho_{\mathrm{GD}}$ | Gradient descent (GD) multiplies each error component by $1-\alpha\lambda_i$. The largest absolute multiplier is $\rho_{\mathrm{GD}}$. |
+| $r_{i,+},r_{i,-}$ | The two HB characteristic roots for direction $i$. Both roots in each direction must have modulus below one for convergence from every initial state. |
+| $q$, $\rho^\star_{\mathrm{HB}}$ | $q$ is a proposed upper bound on all HB root moduli. The smallest achievable bound is the optimal worst-direction asymptotic factor $\rho^\star_{\mathrm{HB}}$. |
+| $\alpha^\star$, $\beta^\star$ | The star marks optimal tuning. These parameter values minimize the largest root modulus for HB. |
 
 ## 3. Experimental Setup
 
