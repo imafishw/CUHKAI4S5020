@@ -1,0 +1,81 @@
+% Compile with XeLaTeX or Tectonic.
+\documentclass[UTF8,fontset=fandol,11pt,a4paper]{ctexart}
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs}
+\setcounter{secnumdepth}{0}
+\setlength{\parskip}{4pt}
+\begin{document}
+\begin{center}
+{\Large\bfseries 梯度下降与重球动量法的收敛比较}\\[4pt]
+AI4S5020 小组研究报告
+\end{center}
+\section{摘要}
+在狭长的二次函数等高线上，高曲率方向限制步长，低曲率方向却需要较大步长才能快速接近最优点。本文将梯度下降（GD）与重球动量法（HB）分解为沿 Hessian 特征方向的标量递推，推导两者的稳定区间和最优固定参数。在已知曲率端点的二维正定二次模型上，HB 改善了最坏方向的渐近收敛因子。当条件数为 1000 时，从相同初值首次将相对目标误差降至 $10^{-8}$，GD 需要 4606 次更新，HB 需要 243 次。代价体现在早期轨迹上：即使使用最优参数，HB 的目标值也可能先升高。下文分别用谱半径、首次达标步数和完整轨迹刻画这三种现象。
+\section{模型与梯度下降的收敛证明}
+设 $f(x)=\tfrac12 x^\top Hx-b^\top x+c$，其中 $H=H^\top\succ0$。由 $\nabla f(x)=Hx-b$ 得驻点 $x^\star=H^{-1}b$。记 $e_k=x_k-x^\star$。配方时一次项因 $Hx^\star=b$ 抵消。令 $H=Q\operatorname{diag}(\mu,L)Q^\top$，$0<\mu\le L$，$z_k=Q^\top e_k$，$\kappa=L/\mu$，则目标误差为
+\[
+ F_k=f(x_k)-f(x^\star)=\tfrac12 e_k^\top He_k
+ =\tfrac12(\mu z_{k,1}^2+L z_{k,2}^2).
+\]
+故 $\mu\|e_k\|^2/2\le F_k\le L\|e_k\|^2/2$。驻点是唯一全局最小点，且 $F_k\to0$ 等价于 $e_k\to0$。
+GD 更新 $x_{k+1}=x_k-\alpha\nabla f(x_k)$。对特征值 $\lambda_i$，有
+\[
+ z_{k,i}=(1-\alpha\lambda_i)^k z_{0,i},\qquad
+ \rho_{\mathrm{GD}}=\max_i |1-\alpha\lambda_i|.
+\]
+任意初值收敛当且仅当所有乘子模小于 1，即 $0<\alpha<2/L$。代回目标误差得 $F_{k+1}\le\rho_{\mathrm{GD}}^2 F_k$，故目标值逐步下降，直到达到最优点。最坏乘子为两端点乘子绝对值的较大者；当 $\mu<L$ 时，其最小值出现在两个乘子等幅反号处。解 $1-\alpha\mu=-(1-\alpha L)$ 得
+\[
+ \alpha_{\mathrm{GD}}^*=\frac{2}{L+\mu},\qquad
+ \rho_{\mathrm{GD}}^*=\frac{\kappa-1}{\kappa+1}.
+\]
+\newpage
+\section{重球动量法的稳定性与最优参数}
+HB 在 GD 更新上加历史位移 $\beta(x_k-x_{k-1})$，取 $0\le\beta<1$。逐方向投影，记 $a_i=1+\beta-\alpha\lambda_i$，得到
+\[
+ z_{k+1,i}=a_i z_{k,i}-\beta z_{k-1,i},\qquad p_i(r)=r^2-a_i r+\beta.
+\]
+\textbf{稳定边界。} 对任意初始状态收敛等价于每个特征多项式的两根均在单位圆内。二阶 Jury 判据要求 $|\beta|<1$、$p_i(1)>0$ 和 $p_i(-1)>0$。后两项分别为 $\alpha\lambda_i$ 和 $2(1+\beta)-\alpha\lambda_i$，所以全部方向同时稳定的充要条件为
+\[
+ 0<\alpha<\frac{2(1+\beta)}{L}\qquad(0\le\beta<1).
+\]
+上边界处 $p_L(r)=(r+1)(r+\beta)$，被激发的 $-1$ 模态持续交替变号。越过上界后 $p_L(-1)<0$，存在小于 $-1$ 的实根。若 $a_i^2<4\beta$，两根共轭且模为 $\sqrt\beta$，该方向作衰减振荡。此条件等价于 $(1-\sqrt\beta)^2<\alpha\lambda_i<(1+\sqrt\beta)^2$。
+ 
+\textbf{最优性的下界。} 设 $\kappa>1$，所有根的模均不超过 $0<q<1$。根的乘积给出 $\beta\le q^2$。实根情形下 $p_i(\pm q)$ 是两个同号因子的乘积，共轭根情形下则是模平方，故二者均非负。展开得 $|a_i|\le q+\beta/q$。取低曲率端点的下界与高曲率端点的上界，有
+\[
+ \alpha\mu\ge(1-q)(1-\beta/q)>0,\qquad
+ \alpha L\le(1+q)(1+\beta/q).
+\]
+相除，并用 $\beta/q\le q$，得到
+\[
+ \kappa\le\frac{1+q}{1-q}\frac{1+\beta/q}{1-\beta/q}
+ \le\left(\frac{1+q}{1-q}\right)^2.
+\]
+\textbf{下界可达。} 取下式参数，直接代入得 $a_{\mu}=2q$、$a_L=-2q$。两端根分别为重根 $q$ 与 $-q$，恰好实现下界：
+\[
+ q=\rho_{\mathrm{HB}}^*=\frac{\sqrt\kappa-1}{\sqrt\kappa+1},\qquad
+ \beta^*=q^2,\qquad \alpha^*=\frac{4}{(\sqrt L+\sqrt\mu)^2}.
+\]
+重根解含 $(C+Dk)(\pm q)^k$，故谱半径决定长期指数衰减，早期误差还受线性因子影响。当 $\kappa=1$ 时单独取 $\beta=0,\ \alpha=1/L$，两法均一步到达最优点。
+\newpage
+\section{实验论证}
+取 $H=Q\operatorname{diag}(1,\kappa)Q^\top$，$Q$ 为旋转 $\pi/6$ 的矩阵，$b=0$，$x_0=Q(1,1)^\top$，HB 取 $x_{-1}=x_0$。两个方向均被激发。令 $R_k=F_k/F_0$，记录 $N=\min\{k:R_k\le10^{-8}\}$。每次更新调用一次梯度。表中两法各取自身最优固定参数，上升次数统计至首次达标，仅计 $F_{k+1}-F_k>10^{-14}F_0$ 的更新。
+\begin{center}
+\textbf{表 1　条件数与首次达标步数}\\[3pt]
+\begin{tabular}{rrrrr}\toprule
+$\kappa$ & GD 步数 & HB 步数 & 步数比 GD/HB & HB 上升次数\\\midrule
+1 & 1 & 1 & 1.00 & 0\\
+10 & 46 & 20 & 2.30 & 1\\
+100 & 461 & 71 & 6.49 & 4\\
+1000 & 4606 & 243 & 18.95 & 15\\\bottomrule
+\end{tabular}
+\end{center}
+两端 GD 乘子等幅，故精确算术下 $R_k=(\rho_{\mathrm{GD}}^*)^{2k}$。当 $\kappa>1$ 时，对 $\log(10^{-8})/(2\log\rho_{\mathrm{GD}}^*)$ 向上取整即可复核三组 GD 步数。HB 的有限步收益随本组条件数增加，但轨迹允许暂态放大。例如 $\kappa=100$ 时，零初速使高曲率坐标第一步乘以 $1-100(4/121)=-279/121$，这解释了最优调参下仍出现的早期上升。
+ 
+\textbf{边界与动量扫描。} 固定 $L=100,\beta=0.9$，理论临界步长为 0.038。取步长 0.037、0.038、0.039，实测 $R_{150}$ 依次约为 $4.67\times10^{-6}$、$357.43$ 和 $7.66\times10^{36}$。临界轨迹的较大幅度与单位根一致；其长期行为由上页根分解决定。另固定 $\alpha=0.01$，依次取 $\beta=0,0.5,0.9,0.99$，实测 $R_{300}$ 分别为 $2.38\times10^{-5}$、$4.34\times10^{-8}$、$2.37\times10^{-14}$、$2.15\times10^{-3}$。在相同预算下，从 0.9 增至 0.99 反而使误差增大。
+ 
+\textbf{首次达标后的反弹。} 取 $H=I,\alpha=1,x_{-1}=x_0=(1,1)^\top$。两法都有 $x_1=0$。GD 此后保持零点，而取 $\beta=0.9$ 的 HB 在第二步得到 $x_2=-0.9x_0$，所以 $R_1=0$、$R_2=0.81$。两者的首次达标步数完全相同，后续轨迹却不同。
+\section{结论}
+在曲率端点已知、无噪声且 Hessian 固定的二次模型中，最优 HB 降低了最坏方向的谱半径，病态程度较高时，本实验也观察到显著的梯度调用节省。实际选择参数时，长期衰减率、首次达标步数与暂态峰值回答不同问题。本实验采用单一确定性初值，其有限步排序仅适用于所测设置。
+ 
+\small 数据来源：项目原稿第 2 至 5 节及随附实验记录（条件数汇总、动量扫描和边界轨迹）。
+\end{document}
